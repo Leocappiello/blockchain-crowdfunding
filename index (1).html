@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CrowdChain — financiamiento colectivo on-chain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink:        #0E1116;
+    --paper:      #F6F2E7;
+    --paper-2:    #EFE9D8;
+    --grid:       rgba(14, 17, 22, 0.06);
+    --rule:       #0E1116;
+    --accent:     #E0533D;
+    --accent-2:   #2E6F50;
+    --muted:      #6B6557;
+    --ok:         #2E6F50;
+    --err:        #B33A2A;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background-color: var(--paper);
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 32px 32px;
+    color: var(--ink);
+    font-family: 'Inter', system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    min-height: 100vh;
+  }
+
+  .frame {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 32px 48px 80px;
+  }
+
+  /* ---- Header ---- */
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 36px;
+  }
+  .brand { display: flex; align-items: center; gap: 14px; }
+  .brand-mark {
+    width: 40px; height: 40px;
+    border: 1.5px solid var(--rule);
+    display: grid; place-items: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 500;
+    background: var(--paper);
+  }
+  .brand-name {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 24px;
+    letter-spacing: -0.02em;
+  }
+  .brand-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+  .wallet {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .wallet-info {
+    text-align: right;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .wallet-info .addr { color: var(--muted); }
+  .wallet-info .bal { font-weight: 500; }
+  button {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 1.5px solid var(--rule);
+    background: var(--ink);
+    color: var(--paper);
+    padding: 10px 18px;
+    border-radius: 0;
+    transition: transform 0.08s ease, box-shadow 0.08s ease;
+  }
+  button:hover:not(:disabled) {
+    transform: translate(-2px, -2px);
+    box-shadow: 4px 4px 0 var(--ink);
+  }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  button.ghost {
+    background: transparent;
+    color: var(--ink);
+  }
+  button.accent { background: var(--accent); border-color: var(--accent); }
+  button.tiny { padding: 6px 12px; font-size: 12px; }
+
+  /* ---- Hero ---- */
+  .hero {
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 64px;
+    align-items: end;
+    padding: 24px 0 56px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 56px;
+  }
+  .hero h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: clamp(48px, 7vw, 88px);
+    line-height: 0.96;
+    letter-spacing: -0.035em;
+    margin: 0 0 24px;
+  }
+  .hero h1 em {
+    font-style: italic;
+    font-weight: 400;
+    color: var(--accent);
+  }
+  .hero p {
+    font-size: 16px;
+    color: var(--muted);
+    max-width: 540px;
+    margin: 0;
+  }
+  .stats { display: grid; gap: 18px; }
+  .stat {
+    border-top: 1px solid var(--rule);
+    padding-top: 12px;
+  }
+  .stat-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .stat-value {
+    font-family: 'Fraunces', serif;
+    font-size: 32px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+  .stat-value small {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+    margin-left: 6px;
+  }
+
+  /* ---- Sections ---- */
+  .section {
+    margin-bottom: 72px;
+  }
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .section-head h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 32px;
+    letter-spacing: -0.02em;
+    margin: 0;
+  }
+  .section-head .num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-right: 8px;
+  }
+
+  /* ---- Campaign cards ---- */
+  .campaigns {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 24px;
+  }
+  .card {
+    background: var(--paper);
+    border: 1.5px solid var(--rule);
+    padding: 22px 22px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+  }
+  .card-id {
+    position: absolute;
+    top: -10px;
+    left: 16px;
+    background: var(--paper);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 0 8px;
+    color: var(--muted);
+  }
+  .card-creator {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .progress {
+    position: relative;
+    height: 6px;
+    background: var(--paper-2);
+    border: 1px solid var(--rule);
+  }
+  .progress-bar {
+    height: 100%;
+    background: var(--accent);
+    transition: width 0.4s ease;
+  }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+  }
+  .progress-meta .pledged { font-weight: 500; }
+  .progress-meta .goal { color: var(--muted); }
+  .card-status {
+    display: inline-block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    padding: 3px 8px;
+    border: 1px solid var(--rule);
+    align-self: flex-start;
+  }
+  .card-status.ok { background: var(--ok); color: var(--paper); border-color: var(--ok); }
+  .card-status.live { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .card-status.failed { background: var(--err); color: var(--paper); border-color: var(--err); }
+  .card-status.claimed { background: var(--paper-2); }
+  .card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+    flex-wrap: wrap;
+  }
+  .input-row {
+    display: flex;
+    gap: 6px;
+    align-items: stretch;
+  }
+  input {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    padding: 8px 10px;
+    border: 1.5px solid var(--rule);
+    background: var(--paper);
+    color: var(--ink);
+    width: 100%;
+    border-radius: 0;
+    outline: none;
+  }
+  input:focus { background: var(--paper-2); }
+
+  /* ---- Create form ---- */
+  .create {
+    background: var(--paper);
+    border: 1.5px solid var(--rule);
+    padding: 28px;
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 16px;
+    align-items: end;
+  }
+  .field label {
+    display: block;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  /* ---- System info ---- */
+  .system {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0;
+    border: 1.5px solid var(--rule);
+  }
+  .system-item {
+    padding: 18px 20px;
+    border-right: 1px solid var(--rule);
+    border-bottom: 1px solid var(--rule);
+  }
+  .system-item:nth-child(2n) { border-right: none; }
+  .system-item:nth-last-child(-n+2) { border-bottom: none; }
+  .system-item .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .system-item .val {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    word-break: break-all;
+  }
+  .system-item a { color: var(--ink); }
+
+  /* ---- Toasts ---- */
+  .toasts {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    z-index: 100;
+    max-width: 380px;
+  }
+  .toast {
+    padding: 12px 16px;
+    background: var(--ink);
+    color: var(--paper);
+    border: 1.5px solid var(--rule);
+    font-size: 13px;
+    font-family: 'JetBrains Mono', monospace;
+    line-height: 1.4;
+    animation: slideIn 0.3s ease;
+  }
+  .toast.ok { background: var(--ok); }
+  .toast.err { background: var(--err); }
+  .toast a { color: var(--paper); text-decoration: underline; }
+  @keyframes slideIn {
+    from { transform: translateX(40px); opacity: 0; }
+    to { transform: translateX(0); opacity: 1; }
+  }
+
+  /* ---- Empty state ---- */
+  .empty {
+    padding: 48px;
+    text-align: center;
+    border: 1.5px dashed var(--rule);
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+
+  /* ---- Footer ---- */
+  footer {
+    border-top: 1px solid var(--rule);
+    padding-top: 24px;
+    margin-top: 64px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* ---- Responsive ---- */
+  @media (max-width: 900px) {
+    .frame { padding: 24px 20px 60px; }
+    .hero { grid-template-columns: 1fr; gap: 32px; padding-bottom: 32px; margin-bottom: 32px; }
+    .hero h1 { font-size: clamp(40px, 10vw, 64px); }
+    .create { grid-template-columns: 1fr; }
+    .system { grid-template-columns: 1fr; }
+    .system-item { border-right: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="frame">
+  <!-- ==================== HEADER ==================== -->
+  <header>
+    <div class="brand">
+      <div class="brand-mark">C</div>
+      <div>
+        <div class="brand-name">CrowdChain</div>
+        <div class="brand-tag">Financiamiento colectivo · Sepolia testnet</div>
+      </div>
+    </div>
+    <div class="wallet">
+      <div class="wallet-info" id="walletInfo" style="display:none">
+        <div class="addr" id="walletAddr">—</div>
+        <div class="bal"><span id="walletEth">0</span> ETH · <span id="walletCfr">0</span> CFR</div>
+      </div>
+      <button id="connectBtn" class="accent">Conectar MetaMask</button>
+    </div>
+  </header>
+
+  <!-- ==================== HERO ==================== -->
+  <section class="hero">
+    <div>
+      <h1>Reglas <em>escritas</em>,<br />fondos custodiados.</h1>
+      <p>Una plataforma de crowdfunding cuyas reglas viven en un contrato. Si la campaña alcanza la meta, el creador retira; si no, cada aportante recupera su ETH. Cada aporte premia con tokens CFR, acuñados por una llamada interna a un segundo contrato.</p>
+    </div>
+    <div class="stats">
+      <div class="stat">
+        <div class="stat-label">Campañas</div>
+        <div class="stat-value" id="statCount">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">ETH bajo custodia</div>
+        <div class="stat-value" id="statTvl">—<small>en este contrato</small></div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">CFR emitidos</div>
+        <div class="stat-value" id="statSupply">—<small>recompensas totales</small></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== CREAR CAMPAÑA ==================== -->
+  <section class="section">
+    <div class="section-head">
+      <h2><span class="num">01</span>Crear campaña</h2>
+    </div>
+    <div class="create">
+      <div class="field">
+        <label for="goal">Meta (ETH)</label>
+        <input id="goal" type="number" step="0.001" min="0" placeholder="0.01" />
+      </div>
+      <div class="field">
+        <label for="duration">Duración (días)</label>
+        <input id="duration" type="number" min="1" placeholder="14" />
+      </div>
+      <button id="createBtn" disabled>Crear</button>
+    </div>
+  </section>
+
+  <!-- ==================== CAMPAÑAS ==================== -->
+  <section class="section">
+    <div class="section-head">
+      <h2><span class="num">02</span>Campañas activas</h2>
+      <button class="ghost tiny" id="reloadBtn">Recargar</button>
+    </div>
+    <div id="campaigns" class="campaigns"></div>
+  </section>
+
+  <!-- ==================== SISTEMA ==================== -->
+  <section class="section">
+    <div class="section-head">
+      <h2><span class="num">03</span>Contratos verificados</h2>
+    </div>
+    <div class="system">
+      <div class="system-item">
+        <div class="label">Crowdfunding</div>
+        <div class="val"><a id="lnkCF" target="_blank" rel="noopener"></a></div>
+      </div>
+      <div class="system-item">
+        <div class="label">RewardToken (CFR)</div>
+        <div class="val"><a id="lnkRT" target="_blank" rel="noopener"></a></div>
+      </div>
+      <div class="system-item">
+        <div class="label">Tx interacción cross-contract</div>
+        <div class="val"><a id="lnkTx" target="_blank" rel="noopener"></a></div>
+      </div>
+      <div class="system-item">
+        <div class="label">Compilador</div>
+        <div class="val">solc 0.8.26 · optimizer 200 · EVM default · 0 errores / 0 warnings</div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span>CrowdChain · ISI · UTN · 2026 · DLT, Contratos Inteligentes y Blockchain</span>
+    <span>Network: Sepolia (chainId 11155111)</span>
+  </footer>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<!-- ==================== ETHERS.JS desde CDN ==================== -->
+<script src="https://cdn.jsdelivr.net/npm/ethers@5.7.2/dist/ethers.umd.min.js"></script>
+<script>
+// ============================================================
+//  CONFIGURACIÓN
+// ============================================================
+const SEPOLIA_CHAIN_ID = '0xaa36a7'; // 11155111
+
+const CROWDFUNDING_ADDRESS = "0x2bd72F316BdeA29A436844D7DC46F60E510808E4";
+const REWARDTOKEN_ADDRESS  = "0xD043Cb66353f7Ce3281D6E312d48D6c28389ac6f";
+const CROSS_TX_HASH        = "0xbd7b784961690bf1a61c0f54532286f15edfffef87f4b9f8ab0a0f99d80314ad";
+
+const CROWDFUNDING_ABI = [
+  "function campaignCount() view returns (uint256)",
+  "function campaigns(uint256) view returns (address creator, uint256 goal, uint256 deadline, uint256 pledged, bool claimed)",
+  "function getCampaign(uint256) view returns (address creator, uint256 goal, uint256 deadline, uint256 pledged, bool claimed)",
+  "function contributions(uint256, address) view returns (uint256)",
+  "function isGoalReached(uint256) view returns (bool)",
+  "function timeLeft(uint256) view returns (uint256)",
+  "function contractBalance() view returns (uint256)",
+  "function previewReward(uint256) pure returns (uint256)",
+  "function createCampaign(uint256 goal, uint256 durationSeconds) returns (uint256)",
+  "function contribute(uint256 id) payable",
+  "function claimFunds(uint256 id)",
+  "function refund(uint256 id)",
+  "event CampaignCreated(uint256 indexed id, address indexed creator, uint256 goal, uint256 deadline)",
+  "event Contributed(uint256 indexed id, address indexed contributor, uint256 amount)"
+];
+
+const REWARDTOKEN_ABI = [
+  "function balanceOf(address) view returns (uint256)",
+  "function totalSupply() view returns (uint256)",
+  "function symbol() view returns (string)"
+];
+
+// Links a Etherscan
+document.getElementById('lnkCF').href = `https://sepolia.etherscan.io/address/${CROWDFUNDING_ADDRESS}#code`;
+document.getElementById('lnkCF').textContent = CROWDFUNDING_ADDRESS;
+document.getElementById('lnkRT').href = `https://sepolia.etherscan.io/address/${REWARDTOKEN_ADDRESS}#code`;
+document.getElementById('lnkRT').textContent = REWARDTOKEN_ADDRESS;
+document.getElementById('lnkTx').href = `https://sepolia.etherscan.io/tx/${CROSS_TX_HASH}`;
+document.getElementById('lnkTx').textContent = CROSS_TX_HASH;
+
+// ============================================================
+//  ESTADO GLOBAL
+// ============================================================
+let provider = null;
+let signer = null;
+let account = null;
+let cf = null;     // crowdfunding contract (con signer si está conectado)
+let rt = null;     // reward token contract
+
+// Read-only fallback: Infura/Ankr público de Sepolia para leer sin wallet
+const READ_RPC = "https://ethereum-sepolia-rpc.publicnode.com";
+const readProvider = new ethers.providers.JsonRpcProvider(READ_RPC);
+let cfRead = new ethers.Contract(CROWDFUNDING_ADDRESS, CROWDFUNDING_ABI, readProvider);
+let rtRead = new ethers.Contract(REWARDTOKEN_ADDRESS, REWARDTOKEN_ABI, readProvider);
+
+// ============================================================
+//  UTILIDADES
+// ============================================================
+function short(addr) {
+  return addr ? addr.slice(0, 6) + '…' + addr.slice(-4) : '—';
+}
+function fmtEth(weiBN) {
+  const eth = parseFloat(ethers.utils.formatEther(weiBN));
+  if (eth === 0) return '0';
+  if (eth < 0.0001) return eth.toExponential(2);
+  return eth.toFixed(eth < 1 ? 4 : 2);
+}
+function fmtTime(secs) {
+  if (secs <= 0) return 'finalizada';
+  const d = Math.floor(secs / 86400);
+  const h = Math.floor((secs % 86400) / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  if (d > 0) return `${d}d ${h}h restantes`;
+  if (h > 0) return `${h}h ${m}m restantes`;
+  return `${m}m restantes`;
+}
+function toast(msg, type = 'info', linkUrl = null, linkLabel = null) {
+  const el = document.createElement('div');
+  el.className = 'toast ' + type;
+  el.innerHTML = msg + (linkUrl ? ` <a href="${linkUrl}" target="_blank" rel="noopener">${linkLabel || 'ver'}</a>` : '');
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 6000);
+}
+
+// ============================================================
+//  CONEXIÓN A METAMASK
+// ============================================================
+async function connect() {
+  if (!window.ethereum) {
+    toast('MetaMask no detectado. Instalá la extensión.', 'err');
+    return;
+  }
+  try {
+    // Pedir cambio a Sepolia si no estamos ahí
+    const chainId = await window.ethereum.request({ method: 'eth_chainId' });
+    if (chainId !== SEPOLIA_CHAIN_ID) {
+      try {
+        await window.ethereum.request({
+          method: 'wallet_switchEthereumChain',
+          params: [{ chainId: SEPOLIA_CHAIN_ID }]
+        });
+      } catch (e) {
+        toast('Cambiá a la red Sepolia en MetaMask y volvé a intentar.', 'err');
+        return;
+      }
+    }
+
+    const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
+    account = accounts[0];
+    provider = new ethers.providers.Web3Provider(window.ethereum, 'any');
+    signer = provider.getSigner();
+    cf = new ethers.Contract(CROWDFUNDING_ADDRESS, CROWDFUNDING_ABI, signer);
+    rt = new ethers.Contract(REWARDTOKEN_ADDRESS, REWARDTOKEN_ABI, signer);
+
+    document.getElementById('walletInfo').style.display = 'block';
+    document.getElementById('walletAddr').textContent = short(account);
+    document.getElementById('connectBtn').textContent = 'Conectado';
+    document.getElementById('connectBtn').disabled = true;
+    document.getElementById('createBtn').disabled = false;
+
+    await refreshWalletBalances();
+    await loadAll();
+    toast('Conectado: ' + short(account), 'ok');
+
+    window.ethereum.on('accountsChanged', () => window.location.reload());
+    window.ethereum.on('chainChanged', () => window.location.reload());
+  } catch (e) {
+    toast('Error al conectar: ' + (e.message || e), 'err');
+  }
+}
+
+async function refreshWalletBalances() {
+  if (!account) return;
+  const eth = await provider.getBalance(account);
+  const cfr = await rt.balanceOf(account);
+  document.getElementById('walletEth').textContent = fmtEth(eth);
+  document.getElementById('walletCfr').textContent = fmtEth(cfr);
+}
+
+// ============================================================
+//  LECTURA DEL ESTADO (sin necesidad de wallet)
+// ============================================================
+async function loadAll() {
+  try {
+    const [count, tvl, supply] = await Promise.all([
+      cfRead.campaignCount(),
+      cfRead.contractBalance(),
+      rtRead.totalSupply()
+    ]);
+    document.getElementById('statCount').textContent = count.toString();
+    document.getElementById('statTvl').innerHTML = `${fmtEth(tvl)}<small>ETH</small>`;
+    document.getElementById('statSupply').innerHTML = `${fmtEth(supply)}<small>CFR</small>`;
+
+    const n = count.toNumber();
+    const container = document.getElementById('campaigns');
+    container.innerHTML = '';
+    if (n === 0) {
+      container.innerHTML = '<div class="empty">No hay campañas aún. Creá la primera.</div>';
+      return;
+    }
+    // Cargar todas las campañas en paralelo
+    const fetches = [];
+    for (let i = 1; i <= n; i++) fetches.push(loadCampaign(i));
+    const cards = await Promise.all(fetches);
+    cards.reverse().forEach(card => container.appendChild(card)); // más reciente arriba
+  } catch (e) {
+    toast('No pude leer el estado: ' + (e.message || e), 'err');
+  }
+}
+
+async function loadCampaign(id) {
+  const c = await cfRead.getCampaign(id);
+  const now = Math.floor(Date.now() / 1000);
+  const deadline = c.deadline.toNumber();
+  const goal = c.goal;
+  const pledged = c.pledged;
+  const claimed = c.claimed;
+  const ended = now >= deadline;
+  const reached = pledged.gte(goal);
+  const myContribution = account ? await cfRead.contributions(id, account) : ethers.BigNumber.from(0);
+
+  const pct = goal.isZero() ? 0 : Math.min(100, pledged.mul(10000).div(goal).toNumber() / 100);
+
+  let status, statusClass;
+  if (claimed) { status = 'Retirada'; statusClass = 'claimed'; }
+  else if (ended && reached) { status = 'Meta alcanzada'; statusClass = 'ok'; }
+  else if (ended && !reached) { status = 'Falló · refund disponible'; statusClass = 'failed'; }
+  else { status = 'En curso'; statusClass = 'live'; }
+
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="card-id">#${id.toString().padStart(3, '0')}</div>
+    <div class="card-creator">creada por ${short(c.creator)}</div>
+    <span class="card-status ${statusClass}">${status}</span>
+    <div class="progress"><div class="progress-bar" style="width:${pct}%"></div></div>
+    <div class="progress-meta">
+      <span class="pledged">${fmtEth(pledged)} ETH</span>
+      <span class="goal">/ ${fmtEth(goal)} ETH · ${pct.toFixed(0)}%</span>
+    </div>
+    <div class="card-creator">${fmtTime(deadline - now)}${myContribution.gt(0) ? ' · aportaste ' + fmtEth(myContribution) + ' ETH' : ''}</div>
+  `;
+
+  const actions = document.createElement('div');
+  actions.className = 'card-actions';
+
+  // CONTRIBUTE
+  if (!ended && !claimed) {
+    const inputRow = document.createElement('div');
+    inputRow.className = 'input-row';
+    inputRow.style.flex = '1';
+    inputRow.innerHTML = `<input type="number" step="0.001" min="0" placeholder="ETH" id="contrib-${id}" style="max-width:100px"/>`;
+    const btn = document.createElement('button');
+    btn.className = 'tiny';
+    btn.textContent = 'Aportar';
+    btn.disabled = !account;
+    btn.onclick = () => doContribute(id);
+    inputRow.appendChild(btn);
+    actions.appendChild(inputRow);
+  }
+
+  // CLAIM
+  if (ended && reached && !claimed && account && account.toLowerCase() === c.creator.toLowerCase()) {
+    const btn = document.createElement('button');
+    btn.className = 'tiny accent';
+    btn.textContent = 'Retirar fondos';
+    btn.onclick = () => doClaim(id);
+    actions.appendChild(btn);
+  }
+
+  // REFUND
+  if (ended && !reached && account && myContribution.gt(0)) {
+    const btn = document.createElement('button');
+    btn.className = 'tiny';
+    btn.textContent = 'Recuperar ETH';
+    btn.onclick = () => doRefund(id);
+    actions.appendChild(btn);
+  }
+
+  card.appendChild(actions);
+  return card;
+}
+
+// ============================================================
+//  ACCIONES (escritura)
+// ============================================================
+async function doCreate() {
+  if (!cf) return toast('Conectá MetaMask primero.', 'err');
+  const goalEth = document.getElementById('goal').value;
+  const days = parseInt(document.getElementById('duration').value, 10);
+  if (!goalEth || parseFloat(goalEth) <= 0) return toast('Ingresá una meta válida.', 'err');
+  if (!days || days <= 0) return toast('Ingresá una duración válida.', 'err');
+
+  try {
+    const goalWei = ethers.utils.parseEther(goalEth);
+    const seconds = days * 86400;
+    toast('Confirmá en MetaMask…');
+    const tx = await cf.createCampaign(goalWei, seconds);
+    toast('Tx enviada: ' + short(tx.hash), 'info', `https://sepolia.etherscan.io/tx/${tx.hash}`, 'ver');
+    await tx.wait();
+    toast('Campaña creada', 'ok', `https://sepolia.etherscan.io/tx/${tx.hash}`, 'ver');
+    document.getElementById('goal').value = '';
+    document.getElementById('duration').value = '';
+    await refreshWalletBalances();
+    await loadAll();
+  } catch (e) {
+    toast(parseErr(e), 'err');
+  }
+}
+
+async function doContribute(id) {
+  if (!cf) return toast('Conectá MetaMask primero.', 'err');
+  const v = document.getElementById('contrib-' + id).value;
+  if (!v || parseFloat(v) <= 0) return toast('Ingresá un monto válido.', 'err');
+  try {
+    const value = ethers.utils.parseEther(v);
+    toast('Confirmá en MetaMask…');
+    const tx = await cf.contribute(id, { value });
+    toast('Tx enviada: ' + short(tx.hash), 'info', `https://sepolia.etherscan.io/tx/${tx.hash}`, 'ver');
+    const receipt = await tx.wait();
+    // Cuántos CFR se acuñaron (REWARD_RATE = 1000)
+    const cfrMinted = parseFloat(v) * 1000;
+    toast(`Aporte registrado · recibiste ${cfrMinted} CFR`, 'ok', `https://sepolia.etherscan.io/tx/${tx.hash}`, 'ver tx');
+    await refreshWalletBalances();
+    await loadAll();
+  } catch (e) {
+    toast(parseErr(e), 'err');
+  }
+}
+
+async function doClaim(id) {
+  if (!cf) return toast('Conectá MetaMask primero.', 'err');
+  try {
+    toast('Confirmá en MetaMask…');
+    const tx = await cf.claimFunds(id);
+    toast('Tx enviada: ' + short(tx.hash));
+    await tx.wait();
+    toast('Fondos retirados', 'ok', `https://sepolia.etherscan.io/tx/${tx.hash}`, 'ver');
+    await refreshWalletBalances();
+    await loadAll();
+  } catch (e) {
+    toast(parseErr(e), 'err');
+  }
+}
+
+async function doRefund(id) {
+  if (!cf) return toast('Conectá MetaMask primero.', 'err');
+  try {
+    toast('Confirmá en MetaMask…');
+    const tx = await cf.refund(id);
+    toast('Tx enviada: ' + short(tx.hash));
+    await tx.wait();
+    toast('Reembolso recibido', 'ok', `https://sepolia.etherscan.io/tx/${tx.hash}`, 'ver');
+    await refreshWalletBalances();
+    await loadAll();
+  } catch (e) {
+    toast(parseErr(e), 'err');
+  }
+}
+
+function parseErr(e) {
+  // Custom errors del contrato
+  const m = (e.data?.message || e.message || '').toString();
+  if (m.includes('NotOwner')) return 'No sos owner.';
+  if (m.includes('NotMinter')) return 'No sos el minter autorizado.';
+  if (m.includes('NotCreator')) return 'No sos el creador de esta campaña.';
+  if (m.includes('GoalNotReached')) return 'La campaña no alcanzó la meta.';
+  if (m.includes('GoalReached')) return 'La meta se alcanzó: no corresponde refund.';
+  if (m.includes('AlreadyClaimed')) return 'Los fondos ya fueron retirados.';
+  if (m.includes('CampaignEnded')) return 'La campaña ya venció.';
+  if (m.includes('CampaignNotEnded')) return 'La campaña aún no venció.';
+  if (m.includes('ZeroContribution')) return 'El aporte no puede ser cero.';
+  if (m.includes('NothingToRefund')) return 'No tenés aportes para recuperar.';
+  if (m.includes('InvalidGoal')) return 'Meta inválida (debe ser > 0).';
+  if (m.includes('InvalidDuration')) return 'Duración inválida (debe ser > 0).';
+  if (m.includes('user rejected')) return 'Cancelaste la firma en MetaMask.';
+  return 'Error: ' + (m.slice(0, 140) || 'desconocido');
+}
+
+// ============================================================
+//  EVENTOS / INIT
+// ============================================================
+document.getElementById('connectBtn').addEventListener('click', connect);
+document.getElementById('createBtn').addEventListener('click', doCreate);
+document.getElementById('reloadBtn').addEventListener('click', () => { loadAll(); refreshWalletBalances(); });
+
+// Carga inicial sin necesidad de wallet
+loadAll();
+</script>
+</body>
+</html>
